@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {seed,today,metrics,saveMember,deleteMember,saveClass,deleteClass,book,updateBooking,deleteBooking,classCapacity,readState,storeState} from './model.js';
+import {seed,today,metrics,saveMember,deleteMember,saveClass,deleteClass,book,updateBooking,deleteBooking,classCapacity,readState,storeState,renewMember,membershipDue,weeklySeries,attendanceRows,capacityRows,capacityCSV,addDays} from './model.js';
 test('synthetic seed and metrics',()=>{
  const s=seed();assert.ok(s.members.every(m=>m.label.startsWith('Demo Member ')));assert.deepEqual(metrics(s),{members:8,active:6,classes:3,reserved:6,checkedIn:2,seats:30});
 });
@@ -45,9 +45,40 @@ test('local storage round trip and unavailable storage fallback',()=>{
  assert.equal(storeState(s,store),true);assert.deepEqual(readState(store),s);assert.equal(readState({getItem:()=>'{'}).members.length,8);
  assert.equal(storeState(s,{setItem:()=>{throw Error('disabled')}}),false);
 });
-test('actual app module renders all four views with a minimal DOM contract',async()=>{
+test('actual app module renders all seven views with a minimal DOM contract',async()=>{
  const elements=new Map();function el(id){if(!elements.has(id))elements.set(id,{addEventListener(){},setAttribute(){},removeAttribute(){},innerHTML:'',textContent:''});return elements.get(id)}
  const events={};globalThis.document={getElementById:el,querySelectorAll:()=>[]};globalThis.location={hash:'#overview'};
  globalThis.window={localStorage:{getItem:()=>null,setItem(){}},addEventListener:(key,fn)=>events[key]=fn,scrollTo(){}};
- try{await import('./app.js');assert.match(el('content').innerHTML,/Today’s class schedule/);for(const [hash,pattern] of [['#members',/Demo Member 01/],['#classes',/Indoor cycling/],['#bookings',/Booking records/]]){location.hash=hash;events.hashchange();assert.match(el('content').innerHTML,pattern)}}finally{delete globalThis.document;delete globalThis.location;delete globalThis.window}
+ try{await import('./app.js');assert.match(el('content').innerHTML,/Today’s class schedule/);for(const [hash,pattern] of [['#members',/Demo Member 01/],['#classes',/Indoor cycling/],['#bookings',/Booking records/],['#memberships',/Renewal history/],['#attendance',/Check-in log/],['#reports',/Download CSV/]]){location.hash=hash;events.hashchange();assert.match(el('content').innerHTML,pattern)}}finally{delete globalThis.document;delete globalThis.location;delete globalThis.window}
+});
+
+test('renewal records preserve previous expiry and active status',()=>{
+ let s=seed();const m=s.members.at(-1),prior=m.expiresOn;s=renewMember(s,m.id,30);
+ assert.equal(s.members.at(-1).expiresOn,addDays(today(),30));assert.equal(s.members.at(-1).status,'Active');
+ assert.equal(s.renewals[0].previousExpiry,prior);assert.equal(s.renewals[0].term,30);
+ const expiry=s.members.at(-1).expiresOn;s=renewMember(s,m.id,90);assert.equal(s.members.at(-1).expiresOn,addDays(expiry,90));
+ assert.throws(()=>renewMember(s,m.id,15),/renewal duration/);
+ assert.ok(membershipDue(s,30).every(m=>m.expiresOn<=addDays(today(),30)));
+});
+test('weekly series is all-or-nothing and reserves distinct dates',()=>{
+ const original=seed(), template={type:'Mobility',coach:'Demo Coach C',date:addDays(today(),2),time:'12:00',capacity:10};
+ const s=weeklySeries(original,template,4);
+ assert.equal(s.classes.length,original.classes.length+4);assert.equal(original.classes.length,5);
+ assert.deepEqual(s.classes.slice(-4).map(c=>c.date),[0,7,14,21].map(n=>addDays(template.date,n)));
+ assert.throws(()=>weeklySeries(s,{...template,date:addDays(template.date,-7)},3),/coach has a class/);
+ assert.equal(s.classes.length,9);
+});
+test('attendance and capacity reports reflect records and CSV',()=>{
+ let s=seed();assert.equal(attendanceRows(s,today(),today()).length,2);
+ const b=s.bookings.find(b=>b.status==='Booked'&&s.classes.find(c=>c.id===b.classId).date===today());
+ s=updateBooking(s,b.id,'Checked in');assert.equal(attendanceRows(s,today(),today()).length,3);
+ assert.equal(capacityRows(s,today(),today()).reduce((t,r)=>t+r.checkedIn,0),3);
+ assert.match(capacityCSV(s,today(),today()),/^id,date,time,type,coach,capacity,reserved,checkedIn,cancelled/);
+ assert.equal(capacityRows(s,'2099-01-01').length,0);
+});
+test('old local storage upgrades to expiry fields and history without losing members',()=>{
+ let s=seed();delete s.renewals;delete s.nextRenewal;s.members.forEach(m=>delete m.expiresOn);
+ const migrated=readState({getItem:()=>JSON.stringify(s)});
+ assert.equal(migrated.members.length,s.members.length);assert.ok(migrated.members.every(m=>m.expiresOn));
+ assert.deepEqual(migrated.renewals,[]);
 });

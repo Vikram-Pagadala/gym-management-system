@@ -1,4 +1,4 @@
-import {PLANS,MEMBER_STATUSES,CLASS_TYPES,COACHES,BOOKING_STATUSES,TIMES,today,seed,readState,storeState,saveMember,deleteMember,saveClass,deleteClass,book,updateBooking,deleteBooking,classCapacity,metrics} from './model.js';
+import {PLANS,MEMBER_STATUSES,CLASS_TYPES,COACHES,BOOKING_STATUSES,TIMES,today,seed,readState,storeState,saveMember,deleteMember,saveClass,deleteClass,book,updateBooking,deleteBooking,classCapacity,metrics,RENEWAL_TERMS,renewMember,membershipDue,weeklySeries,attendanceRows,capacityRows,capacityCSV} from './model.js';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const storage={getItem:k=>window.localStorage.getItem(k),setItem:(k,v)=>window.localStorage.setItem(k,v)};
@@ -15,16 +15,18 @@ const track=(reserved,capacity)=>'<div class="metric-label"><strong>'+reserved+'
 const panelTitle=(title,sub,link='')=>'<div class="panel-title"><div><h2>'+title+'</h2><p>'+sub+'</p></div>'+link+'</div>';
 function overview(){
  const m=metrics(state);const todays=sorted(state.classes.filter(c=>c.date===today()));
+ const due=membershipDue(state,30).length;
  const planCounts=PLANS.map(p=>'<div class="plan-card"><strong>'+state.members.filter(m=>m.plan===p&&m.status==='Active').length+'</strong><span>'+p+'</span></div>').join('');
  return header('Club overview','Your daily operations at a glance · '+esc(dateText(today())),'newClass','Schedule class')+
  '<section class="grid4" aria-label="Club metrics">'+stat('Active demo members',m.active,m.members+' total fictional members')+stat('Classes today',m.classes,'Scheduled sessions')+stat('Seats reserved',m.reserved,m.seats+' total capacity')+stat('Checked in',m.checkedIn,'Today’s class attendances')+'</section>'+
+ workflowGrid(due)+
  '<div class="split"><article class="panel">'+panelTitle('Today’s class schedule','Capacity and fictional coach assignments','<a class="link" href="#classes">View all →</a>')+'<div class="body">'+(todays.length?todays.map(c=>'<div class="metric-label" style="font-size:13px;gap:10px"><strong>'+esc(c.time+' · '+c.type)+'</strong><span>'+esc(c.coach)+'</span></div>'+track(classCapacity(state,c.id),c.capacity)).join(''):'<div class="empty">No classes today.</div>')+'</div></article><div><article class="panel">'+panelTitle('Membership mix','Active members by fictional plan','<a class="link" href="#members">Directory →</a>')+'<div class="body plan-cards" style="margin-top:0">'+planCounts+'</div></article><article class="dark-callout"><small>FLEXDESK DEMO / 01</small><h2>One workspace for your club.</h2><p>Reserve seats, record a check-in, and review membership availability using fictional data. No payments or health tracking.</p><a href="#bookings">Manage bookings →</a></article></div></div>';
 }
 function membersRows(){
  const q=(filters.q||'').toLowerCase(),f=filters.memberStatus||'';
  const rows=state.members.filter(m=>(m.label+' '+m.id).toLowerCase().includes(q)&&(!f||m.status===f));
  if(!rows.length)return '<div class="empty">No members match these filters.</div>';
- return '<div class="table-wrap"><table><thead><tr><th scope="col">Member label</th><th scope="col">Plan</th><th scope="col">Membership</th><th scope="col">Current reservations</th><th scope="col">Actions</th></tr></thead><tbody>'+rows.map(m=>'<tr><td><strong>'+esc(m.label)+'</strong><small>'+esc(m.id)+'</small></td><td>'+esc(m.plan)+'</td><td>'+badge(m.status)+'</td><td>'+state.bookings.filter(b=>b.memberId===m.id&&b.status==='Booked').length+'</td><td><div class="actions">'+mini('Edit','editMember',m.id)+mini('Delete','deleteMember',m.id,true)+'</div></td></tr>').join('')+'</tbody></table></div>';
+ return '<div class="table-wrap"><table><thead><tr><th scope="col">Member label</th><th scope="col">Plan</th><th scope="col">Membership</th><th scope="col">Expiry</th><th scope="col">Current reservations</th><th scope="col">Actions</th></tr></thead><tbody>'+rows.map(m=>'<tr><td><strong>'+esc(m.label)+'</strong><small>'+esc(m.id)+'</small></td><td>'+esc(m.plan)+'</td><td>'+badge(m.status)+'</td><td>'+esc(m.expiresOn||'—')+'</td><td>'+state.bookings.filter(b=>b.memberId===m.id&&b.status==='Booked').length+'</td><td><div class="actions">'+mini('Edit','editMember',m.id)+mini('Renew','renewMember',m.id)+mini('Delete','deleteMember',m.id,true)+'</div></td></tr>').join('')+'</tbody></table></div>';
 }
 function membersView(){
  return header('Member directory','Manage fictional administrative labels, plan types and membership status.','newMember','Add member')+
@@ -41,7 +43,7 @@ function classRows(){
 }
 function classesView(){
  return header('Class schedule','Plan synthetic sessions, track capacity and reserve seats.','newClass','Add class')+
- '<div class="filterbar"><label for="date">Date</label><input id="date" type="date" value="'+esc(filters.date||'')+'"><button class="button secondary" data-action="clearFilters">Show all dates</button></div><div id="results">'+classRows()+'</div>';
+ '<div class="filterbar"><button class="button secondary" data-action="weeklySeries">+ Weekly class series</button><label for="date">Date</label><input id="date" type="date" value="'+esc(filters.date||'')+'"><button class="button secondary" data-action="clearFilters">Show all dates</button></div><div id="results">'+classRows()+'</div>';
 }
 function bookingRows(){
  const q=(filters.q||'').toLowerCase(),status=filters.bookingStatus||'';
@@ -53,8 +55,58 @@ function bookingsView(){
  return header('Booking desk','Reserve classes, manage cancellations, and record same-day check-ins.','newBooking','Reserve seat')+
  '<article class="panel">'+panelTitle('Booking records',state.bookings.length+' fictional reservations')+'<div class="toolbar"><label for="search">Search</label><input id="search" type="search" placeholder="Member label, class, date or ID" value="'+esc(filters.q||'')+'"><label for="booking-status">Status</label><select id="booking-status">'+opts([['','All booking statuses'],...BOOKING_STATUSES],filters.bookingStatus||'')+'</select></div><div id="results">'+bookingRows()+'</div></article>';
 }
-const pages={overview,members:membersView,classes:classesView,bookings:bookingsView};
-const titles={overview:'Overview',members:'Members',classes:'Classes',bookings:'Bookings'};
+function workflowGrid(due){
+ const cards=[
+ ['member operations','Create member','newMember','Add a fictional label'],
+ ['member operations','Directory','#members','Edit, search and manage status'],
+ ['membership desk','Renew membership','#memberships',due+' due within 30 days'],
+ ['membership desk','Renewal history','#memberships','Review recorded extensions'],
+ ['class desk','Schedule class','newClass','Create a session'],
+ ['class desk','Weekly series','weeklySeries','Schedule 2–12 recurring sessions'],
+ ['booking desk','Reserve seat','newBooking','Create a capacity-checked booking'],
+ ['booking desk','Bookings & check-ins','#bookings','Manage, cancel and check in'],
+ ['reporting','Attendance history','#attendance','Filter checked-in visits'],
+ ['reporting','Capacity report','#reports','Review and export CSV'],
+ ];
+ return '<section class="workflow-section"><div class="panel-title"><div><h2>Core workflows</h2><p>Ten shortcuts to supported club tasks</p></div></div><div class="workflow-grid">'+cards.map(([section,title,link,desc])=>link.startsWith('#')?'<a class="workflow" href="'+link+'"><small>'+section+'</small><strong>'+title+'</strong><span>'+desc+' →</span></a>':'<button class="workflow" data-action="'+link+'"><small>'+section+'</small><strong>'+title+'</strong><span>'+desc+' →</span></button>').join('')+'</div></section>';
+}
+function membershipRows(){
+ const list=filters.due==='all'?[...state.members].sort((a,b)=>a.expiresOn.localeCompare(b.expiresOn)):membershipDue(state,Number(filters.due||30));
+ if(!list.length)return '<div class="empty">No memberships due in this window. Select All memberships for the full directory.</div>';
+ return '<div class="table-wrap"><table><thead><tr><th scope="col">Member</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Expiry date</th><th scope="col">Action</th></tr></thead><tbody>'+list.map(m=>'<tr><td><strong>'+esc(m.label)+'</strong><small>'+esc(m.id)+'</small></td><td>'+esc(m.plan)+'</td><td>'+badge(m.status)+'</td><td>'+esc(m.expiresOn)+'</td><td>'+mini('Renew','renewMember',m.id)+'</td></tr>').join('')+'</tbody></table></div>';
+}
+function membershipsView(){
+ const history=[...(state.renewals||[])].reverse();
+ return header('Membership desk','Monitor upcoming expirations, extend synthetic plans, and review renewal history.')+
+ '<div class="grid4">'+stat('Due this week',membershipDue(state,7).length,'Includes overdue')+stat('Due in 30 days',membershipDue(state,30).length,'Includes overdue')+stat('Recorded renewals',history.length,'Fictional term extensions')+stat('Plans',PLANS.length,'Non-financial membership types')+'</div>'+
+ '<article class="panel" style="margin-top:18px">'+panelTitle('Expiry tracker','Dates are inclusive; renewals extend the current term or restart from today.')+'<div class="toolbar"><label for="due">Renewal window</label><select id="due">'+opts([['7','Next 7 days'],['30','Next 30 days'],['90','Next 90 days'],['all','All memberships']],filters.due||'30')+'</select></div><div id="results">'+membershipRows()+'</div></article>'+
+ '<article class="panel" style="margin-top:18px">'+panelTitle('Renewal history','Local record of each fictional membership extension')+(history.length?'<div class="table-wrap"><table><thead><tr><th scope="col">Member</th><th scope="col">Renewed on</th><th scope="col">Term</th><th scope="col">Previous expiry</th><th scope="col">New expiry</th></tr></thead><tbody>'+history.map(r=>'<tr><td>'+esc(member(r.memberId)?.label||r.memberId)+'<small>'+esc(r.id)+'</small></td><td>'+esc(r.renewedOn)+'</td><td>'+r.term+' days</td><td>'+esc(r.previousExpiry||'None')+'</td><td>'+esc(r.expiresOn)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No renewals yet. Renew a demo membership to record its first extension.</div>')+'</article>';
+}
+function dateFilters(){return '<div class="toolbar"><label for="start">From</label><input id="start" type="date" value="'+esc(filters.start||'')+'"><label for="end">To</label><input id="end" type="date" value="'+esc(filters.end||'')+'"><button class="button secondary" data-action="clearFilters">Clear range</button></div>'}
+function attendanceResults(){
+ const rows=attendanceRows(state,filters.start,filters.end,filters.attendanceMember);
+ return rows.length?'<div class="table-wrap"><table><thead><tr><th scope="col">Member</th><th scope="col">Class</th><th scope="col">Check-in date</th><th scope="col">Class start</th><th scope="col">Booking ID</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><strong>'+esc(r.memberLabel)+'</strong></td><td>'+esc(r.classType)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.time)+'</td><td>'+esc(r.bookingId)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No check-ins match this filter. Record a same-day check-in from Bookings.</div>';
+}
+function attendanceView(){
+ return header('Attendance history','Filter recorded synthetic check-ins by member and date. Each visit appears once.')+
+ '<article class="panel">'+panelTitle('Check-in log','Fictional class attendance, not physical activity or health metrics.','<a class="link" href="#bookings">Booking desk →</a>')+dateFilters()+'<div class="toolbar"><label for="attendance-member">Member</label><select id="attendance-member">'+opts([['','All members'],...state.members.map(m=>[m.id,m.label])],filters.attendanceMember||'')+'</select></div><div id="results">'+attendanceResults()+'</div></article>';
+}
+function reportResults(){
+ const rows=capacityRows(state,filters.start,filters.end),totals=rows.reduce((n,r)=>({capacity:n.capacity+r.capacity,reserved:n.reserved+r.reserved,checkedIn:n.checkedIn+r.checkedIn,cancelled:n.cancelled+r.cancelled}),{capacity:0,reserved:0,checkedIn:0,cancelled:0});
+ return '<div class="report-stats">'+stat('Total seats',totals.capacity,'Across filtered classes')+stat('Reservations',totals.reserved,'Booked and checked in')+stat('Check-ins',totals.checkedIn,'Recorded attendance')+stat('Cancellations',totals.cancelled,'Retained booking records')+'</div>'+
+ (rows.length?'<div class="table-wrap"><table><thead><tr><th scope="col">Class</th><th scope="col">Date and time</th><th scope="col">Capacity</th><th scope="col">Reserved</th><th scope="col">Checked in</th><th scope="col">Cancelled</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><strong>'+esc(r.type)+'</strong><small>'+esc(r.coach)+'</small></td><td>'+esc(r.date+' · '+r.time)+'</td><td>'+r.capacity+'</td><td>'+r.reserved+'</td><td>'+r.checkedIn+'</td><td>'+r.cancelled+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No class rows match the date range. Clear the range or schedule a class.</div>');
+}
+function reportsView(){
+ return header('Capacity reports','Analyze reservations, attendance and cancellations by fictional class.')+
+ '<article class="panel">'+panelTitle('Class utilization report','Download the filtered non-personal operational summary as CSV.','<button class="button primary" data-action="exportReport">↓ Download CSV</button>')+dateFilters()+'<div id="results">'+reportResults()+'</div></article>';
+}
+function exportReport(){
+ const blob=new Blob([capacityCSV(state,filters.start,filters.end)],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download='flexdesk-capacity-report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $('notice').textContent='Synthetic class capacity report downloaded.';$('notice').hidden=false;
+}
+const pages={overview,members:membersView,classes:classesView,bookings:bookingsView,memberships:membershipsView,attendance:attendanceView,reports:reportsView};
+const titles={overview:'Overview',members:'Members',classes:'Classes',bookings:'Bookings',memberships:'Membership desk',attendance:'Attendance',reports:'Capacity reports'};
 function render(){const h=location.hash.slice(1),next=Object.hasOwn(pages,h)?h:'overview';if(next!==view){filters={};view=next}
  document.querySelectorAll('nav a[data-view]').forEach(a=>{if(a.dataset.view===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  document.title=titles[view]+' · Flexdesk'; $('content').innerHTML=pages[view]();}
@@ -67,8 +119,14 @@ function modal(title,fields,submit,label='Save',danger=false){
 }
 function confirm(title,message,cb,label='Confirm'){modal(title,'<p class="confirm">'+esc(message)+'</p>',cb,label,true)}
 function memberEditor(id=null){
- const m=member(id)||{label:'Demo Member ',plan:PLANS[0],status:'Active'};
- modal(id?'Edit demo member':'Add demo member',field('Fictional member label','label',input('label','text',m.label,'maxlength="48"'),'Must begin with Demo Member. Never enter a real name.')+field('Plan','plan',select('plan',PLANS,m.plan))+field('Status','status',select('status',MEMBER_STATUSES,m.status)),data=>write(saveMember(state,data,id),id?'Member updated.':'Member added.'),id?'Save changes':'Add member');
+ const m=member(id)||{label:'Demo Member ',plan:PLANS[0],status:'Active',expiresOn:''};
+ modal(id?'Edit demo member':'Add demo member',field('Fictional member label','label',input('label','text',m.label,'maxlength="48"'),'Must begin with Demo Member. Never enter a real name.')+field('Plan','plan',select('plan',PLANS,m.plan))+field('Status','status',select('status',MEMBER_STATUSES,m.status))+field('Expiry date (optional for new member)','expiresOn','<input id="expiresOn" name="expiresOn" type="date" value="'+esc(m.expiresOn||'')+'">','Defaults to 30 days for new demo members.'),data=>write(saveMember(state,data,id),id?'Member updated.':'Member added.'),id?'Save changes':'Add member');
+}
+function renewalEditor(id){
+ const m=member(id);modal('Renew '+m.label,field('Term','term',select('term',RENEWAL_TERMS.map(n=>[String(n),n+' days']),'30'))+'<p class="confirm">A fictional renewal extends the existing term (or restarts from today if overdue) and records history. No payment occurs.</p>',data=>write(renewMember(state,id,Number(data.term)),'Demo membership renewed.'),'Renew membership');
+}
+function seriesEditor(){
+ modal('Schedule weekly series',field('Class type','type',select('type',CLASS_TYPES,CLASS_TYPES[0]))+field('Fictional coach','coach',select('coach',COACHES,COACHES[0]))+field('First date','date',input('date','date',today()))+field('Start time','time',select('time',TIMES,'10:00'))+field('Capacity','capacity',input('capacity','number',10,'min="1" max="60" step="1"'))+field('Number of repeat sessions','weeks',input('weeks','number',4,'min="2" max="12" step="1"'),'One session per week, including the first date.'),data=>write(weeklySeries(state,data,Number(data.weeks)),'Weekly class series scheduled.'),'Create series');
 }
 function classEditor(id=null){
  const c=cls(id)||{type:CLASS_TYPES[0],coach:COACHES[0],date:today(),time:'10:00',capacity:10};
@@ -83,6 +141,9 @@ function run(target){const {action,id}=target.dataset;
  switch(action){
   case 'newMember':memberEditor();break;
   case 'editMember':memberEditor(id);break;
+  case 'renewMember':renewalEditor(id);break;
+  case 'weeklySeries':seriesEditor();break;
+  case 'exportReport':exportReport();break;
   case 'deleteMember':confirm('Delete demo member','A member may be removed only when no booking records refer to them.',()=>write(deleteMember(state,id),'Member deleted.'),'Delete');break;
   case 'newClass':classEditor();break;
   case 'editClass':classEditor(id);break;
@@ -96,7 +157,7 @@ function run(target){const {action,id}=target.dataset;
  }}
 $('content').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(b&&!b.disabled)run(b)});
 $('content').addEventListener('input',e=>{if(e.target.id==='search'){filters.q=e.target.value;$('results').innerHTML=view==='members'?membersRows():bookingRows()}});
-$('content').addEventListener('change',e=>{const id=e.target.id;if(id==='date'){filters.date=e.target.value;$('results').innerHTML=classRows()}else if(id==='member-status'){filters.memberStatus=e.target.value;$('results').innerHTML=membersRows()}else if(id==='booking-status'){filters.bookingStatus=e.target.value;$('results').innerHTML=bookingRows()}});
+$('content').addEventListener('change',e=>{const id=e.target.id;if(id==='date'){filters.date=e.target.value;$('results').innerHTML=classRows()}else if(id==='member-status'){filters.memberStatus=e.target.value;$('results').innerHTML=membersRows()}else if(id==='booking-status'){filters.bookingStatus=e.target.value;$('results').innerHTML=bookingRows()}else if(id==='due'){filters.due=e.target.value;$('results').innerHTML=membershipRows()}else if(id==='attendance-member'){filters.attendanceMember=e.target.value;$('results').innerHTML=attendanceResults()}else if(id==='start'||id==='end'){filters[id]=e.target.value;$('results').innerHTML=view==='attendance'?attendanceResults():reportResults()}});
 $('form').addEventListener('submit',e=>{e.preventDefault();try{onSubmit?.(Object.fromEntries(new FormData(e.target)));$('dialog').close()}catch(error){$('error').textContent=error.message;$('error').hidden=false}});
 $('close').addEventListener('click',()=>$('dialog').close());$('cancel').addEventListener('click',()=>$('dialog').close());
 $('reset').addEventListener('click',()=>confirm('Reset demo workspace','Replace all local demo changes with the original synthetic records.',()=>write(seed(),'Demo workspace reset.'),'Reset data'));

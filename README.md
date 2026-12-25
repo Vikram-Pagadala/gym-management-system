@@ -1,5 +1,7 @@
 # Flexdesk — Gym Management System
 
+![Flexdesk logo](logo.svg)
+
 An open-source, responsive **fictional gym administration demo** built with plain HTML, CSS and JavaScript. It runs locally or on GitHub Pages and needs no backend or app dependencies.
 
 > Educational demo only. Do not enter real names, contact details, health information, payments or member records. Flexdesk is not a real club booking or payment system, and offers no workout recommendations.
@@ -12,6 +14,10 @@ An open-source, responsive **fictional gym administration demo** built with plai
 | Members | Create, edit, search and delete fictional member labels; assign Starter, Flex or Unlimited plans and Active, Paused or Expired status |
 | Classes | Create and edit fictional group sessions, filter by date, choose a fictional coach and set capacity |
 | Bookings | Reserve seats for active demo members, prevent double bookings and coach conflicts, cancel or record same-day check-ins |
+| Renewal desk | Membership expiry date tracking, 7/30/90-day due filters, 30/90/365-day extensions and renewal history |
+| Weekly classes | Generate 2–12 weekly sessions with shared validated attributes; reject the entire series on any conflict |
+| Attendance history | Filter fictional check-in records by membership and date range |
+| Reports | Row-level capacity totals, reservations, check-ins and cancellations, with filtered CSV download |
 | Reset | Restore the example dataset and remove local changes |
 
 The demo models 30-minute class slots, administrative labels, and booking history. It does not track actual workouts, payments, memberships dates or health data. A member cannot be deactivated while they have outstanding reservations, and a class cannot be moved to another slot while active booking records refer to it.
@@ -46,9 +52,9 @@ flowchart LR
  D[Synthetic seed and reset] --> C
 ```
 
-The UI uses native browser dialogs, semantic tables, and relative paths; navigation uses URL fragments. `model.js` contains state transition functions and validation rules; `app.js` renders the views. The seven Node tests cover synthetic data, model constraints, persistence and a minimal DOM entry smoke check.
+The UI uses native browser dialogs, semantic tables, and relative paths; navigation uses URL fragments. `model.js` contains state transition functions and validation rules; `app.js` renders the views. The Node tests cover synthetic data, scheduling and renewal constraints, history and reports, persistence migration, and a minimal DOM entry smoke check.
 
-There are no external application assets, analytics or API calls. Changes are held in unencrypted browser localStorage; they are unavailable to other users/devices. If storage is disabled, data lasts only until a reload. No backend, login system, medical or fitness records, billing, synchronization, or production audit log is implemented.
+There are no external application assets, analytics or API calls. Changes are held in unencrypted browser localStorage; they are unavailable to other users/devices. If storage is disabled, data lasts only until a reload. No backend, login system, medical or fitness records, billing, synchronization, or production audit log is implemented. Renewal dates do not trigger background notifications; recurring classes are generated as individual records. These are explicit demo limitations, not hidden future features.
 
 ## Feedback and contributions
 
