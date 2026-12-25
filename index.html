@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17221e"><meta name="description" content="Flexdesk, an open-source fictional gym administration demo.">
+<title>Flexdesk • Gym Management System</title><link rel="stylesheet" href="./styles.css"><script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><a class="brand" href="#overview"><span class="mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M9 30L20 10h10L19 30z"/><path d="M22 30l7-13h6l-7 13z"/></svg></span>FLEXDESK<span class="brand-sub">/ CLUB ADMIN</span></a><nav aria-label="Main menu"><a data-view="overview" href="#overview">Overview</a><a data-view="members" href="#members">Members</a><a data-view="classes" href="#classes">Classes</a><a data-view="bookings" href="#bookings">Bookings</a></nav><button class="demo-reset" id="reset">Reset demo</button></header>
+<main id="main"><p class="demo-banner"><span>DEMO</span><strong>Fictional data only.</strong> No real people, payments or health information. Changes remain in this browser.</p><div class="notice" role="status" aria-live="polite" id="notice" hidden></div><div id="content"></div><footer><span>Flexdesk • Educational club management demo</span><a href="https://github.com/Vikram-Pagadala/gym-management-system" target="_blank" rel="noopener noreferrer">Open source on GitHub ↗</a></footer></main>
+<dialog id="dialog" aria-labelledby="dialog-title"><form id="form"><div class="dialog-head"><h2 id="dialog-title"></h2><button class="x" type="button" id="close" aria-label="Close">×</button></div><div id="fields"></div><p class="error" id="error" role="alert" hidden></p><div class="dialog-actions"><button type="button" class="button secondary" id="cancel">Cancel</button><button type="submit" class="button primary" id="submit">Save</button></div></form></dialog>
+</body>
+</html>
