@@ -28,7 +28,7 @@ export function readState(storage){try {const s=JSON.parse(storage.getItem(KEY)|
 export function storeState(state,storage){try{storage.setItem(KEY,JSON.stringify(state));return true}catch{return false}}
 export function saveMember(state,input,id=null){
  const s=clone(state),label=String(input.label||'').trim();
- require(/^Demo Member [A-Za-z0-9 -]{1,35}$/.test(label),'Use a fictional label beginning with "Demo Member ".');
+ require(/^Demo Member [A-Za-z0-9 -]{1,35}$/.test(label),'Use a sample label beginning with "Demo Member ".');
  require(PLANS.includes(input.plan),'Choose a membership plan.'); require(MEMBER_STATUSES.includes(input.status),'Choose a valid membership status.');
  require(!s.members.some(m=>m.label.toLowerCase()===label.toLowerCase()&&m.id!==id),'That demo label is already in the directory.');
  if(id)require(s.members.some(m=>m.id===id),'Unknown member.');
@@ -46,8 +46,8 @@ export function deleteMember(state,id){
 export function classCapacity(state,id){return state.bookings.filter(b=>b.classId===id&&b.status!=='Cancelled').length}
 export function saveClass(state,input,id=null){
  const s=clone(state),capacity=Number(input.capacity);
- require(CLASS_TYPES.includes(input.type),'Choose a fictional class type.');
- require(COACHES.includes(input.coach),'Choose a fictional coach.');
+ require(CLASS_TYPES.includes(input.type),'Choose a sample class type.');
+ require(COACHES.includes(input.coach),'Choose a sample coach.');
  require(dateValid(input.date),'Choose a valid date.');
  require(/^([01]\d|2[0-3]):(00|30)$/.test(input.time),'Choose a 30-minute time slot.');
  require(Number.isInteger(capacity)&&capacity>=1&&capacity<=60,'Capacity must be 1–60.');
@@ -109,4 +109,10 @@ export function capacityCSV(state,start='',end=''){
  const rows=capacityRows(state,start,end), header=['id','date','time','type','coach','capacity','reserved','checkedIn','cancelled'];
  function quote(v){return '"'+String(v??'').replaceAll('"','""')+'"'}
  return [header.join(','),...rows.map(row=>header.map(k=>quote(row[k])).join(','))].join('\r\n')+'\r\n';
+}
+
+/** Live dashboard distribution counts, and today's available capacity. */
+export function dashboardCharts(state,date=today()){
+ const m=metrics(state,date);
+ return {members:MEMBER_STATUSES.map(label=>({label,value:state.members.filter(row=>row.status===label).length})),bookings:BOOKING_STATUSES.map(label=>({label,value:state.bookings.filter(row=>row.status===label).length})),capacity:{reserved:m.reserved,available:Math.max(0,m.seats-m.reserved),total:m.seats}};
 }

@@ -2,21 +2,23 @@
 
 ![Flexdesk logo](logo.svg)
 
-An open-source, responsive **fictional gym administration demo** built with plain HTML, CSS and JavaScript. It runs locally or on GitHub Pages and needs no backend or app dependencies.
+An open-source, responsive **gym administration demo with sample records** built with plain HTML, CSS and JavaScript. It runs locally or on GitHub Pages and needs no backend or app dependencies.
 
 > Educational demo only. Do not enter real names, contact details, health information, payments or member records. Flexdesk is not a real club booking or payment system, and offers no workout recommendations.
+
+[Feature guide and walkthrough](GUIDE.md) · First visit opens the Quick guide; reopen from the workspace any time.
 
 ## Features
 
 | Workspace | Functionality |
 |---|---|
 | Overview | Active-membership counts, today’s class capacity, reservations and check-ins, plan mix |
-| Members | Create, edit, search and delete fictional member labels; assign Starter, Flex or Unlimited plans and Active, Paused or Expired status |
-| Classes | Create and edit fictional group sessions, filter by date, choose a fictional coach and set capacity |
+| Members | Create, edit, search and delete sample member labels; assign Starter, Flex or Unlimited plans and Active, Paused or Expired status |
+| Classes | Create and edit sample group sessions, filter by date, choose a sample coach and set capacity |
 | Bookings | Reserve seats for active demo members, prevent double bookings and coach conflicts, cancel or record same-day check-ins |
 | Renewal desk | Membership expiry date tracking, 7/30/90-day due filters, 30/90/365-day extensions and renewal history |
 | Weekly classes | Generate 2–12 weekly sessions with shared validated attributes; reject the entire series on any conflict |
-| Attendance history | Filter fictional check-in records by membership and date range |
+| Attendance history | Filter sample check-in records by membership and date range |
 | Reports | Row-level capacity totals, reservations, check-ins and cancellations, with filtered CSV download |
 | Reset | Restore the example dataset and remove local changes |
 
@@ -58,8 +60,12 @@ There are no external application assets, analytics or API calls. Changes are he
 
 ## Feedback and contributions
 
-Suggest feature ideas and give feedback in [GitHub Discussions](https://github.com/Vikram-Pagadala/gym-management-system/discussions). For genuine reproducible bugs use [Issues](https://github.com/Vikram-Pagadala/gym-management-system/issues) with fictional test data only.
+Suggest feature ideas and give feedback in [GitHub Discussions](https://github.com/Vikram-Pagadala/gym-management-system/discussions). For genuine reproducible bugs use [Issues](https://github.com/Vikram-Pagadala/gym-management-system/issues) with sample test data only.
 
 Fork the project and submit focused contributions. See [CONTRIBUTING.md](CONTRIBUTING.md) and our [code of conduct](CODE_OF_CONDUCT.md).
 
 MIT licensed. [LICENSE](LICENSE).
+
+## Dashboard analytics
+
+Dashboard charts summarize current sample membership statuses, booking outcomes across all records, and today’s reserved versus available class seats. Counts come from local state and update when records change. The Share ideas on GitHub link opens the repository Discussions page.

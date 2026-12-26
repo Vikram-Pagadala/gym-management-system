@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {seed,today,metrics,saveMember,deleteMember,saveClass,deleteClass,book,updateBooking,deleteBooking,classCapacity,readState,storeState,renewMember,membershipDue,weeklySeries,attendanceRows,capacityRows,capacityCSV,addDays} from './model.js';
+import {seed,today,metrics,saveMember,deleteMember,saveClass,deleteClass,book,updateBooking,deleteBooking,classCapacity,readState,storeState,renewMember,membershipDue,weeklySeries,attendanceRows,capacityRows,capacityCSV,addDays,dashboardCharts} from './model.js';
 test('synthetic seed and metrics',()=>{
  const s=seed();assert.ok(s.members.every(m=>m.label.startsWith('Demo Member ')));assert.deepEqual(metrics(s),{members:8,active:6,classes:3,reserved:6,checkedIn:2,seats:30});
 });
 test('member labels/status and history validation',()=>{
- let s=seed();assert.throws(()=>saveMember(s,{label:'Real User',plan:'Flex',status:'Active'}),/fictional/);
+ let s=seed();assert.throws(()=>saveMember(s,{label:'Real User',plan:'Flex',status:'Active'}),/sample/);
  s=saveMember(s,{label:'Demo Member Test',plan:'Flex',status:'Active'});
  const m=s.members.at(-1);s=saveMember(s,{...m,label:'Demo Member New'},m.id);assert.match(s.members.at(-1).label,/New/);
  assert.throws(()=>saveMember(s,{...s.members[1],status:'Paused'},s.members[1].id),/reservations/);
@@ -49,7 +49,7 @@ test('actual app module renders all seven views with a minimal DOM contract',asy
  const elements=new Map();function el(id){if(!elements.has(id))elements.set(id,{addEventListener(){},setAttribute(){},removeAttribute(){},innerHTML:'',textContent:''});return elements.get(id)}
  const events={};globalThis.document={getElementById:el,querySelectorAll:()=>[]};globalThis.location={hash:'#overview'};
  globalThis.window={localStorage:{getItem:()=>null,setItem(){}},addEventListener:(key,fn)=>events[key]=fn,scrollTo(){}};
- try{await import('./app.js');assert.match(el('content').innerHTML,/Today’s class schedule/);for(const [hash,pattern] of [['#members',/Demo Member 01/],['#classes',/Indoor cycling/],['#bookings',/Booking records/],['#memberships',/Renewal history/],['#attendance',/Check-in log/],['#reports',/Download CSV/]]){location.hash=hash;events.hashchange();assert.match(el('content').innerHTML,pattern)}}finally{delete globalThis.document;delete globalThis.location;delete globalThis.window}
+ try{await import('./app.js');assert.match(el('content').innerHTML,/Today’s class schedule/);assert.match(el('content').innerHTML,/Membership status/);assert.match(el('content').innerHTML,/dashboard-art.svg/);assert.equal((el('content').innerHTML.match(/insight-card/g)||[]).length,3);for(const [hash,pattern] of [['#members',/Demo Member 01/],['#classes',/Indoor cycling/],['#bookings',/Booking records/],['#memberships',/Renewal history/],['#attendance',/Check-in log/],['#reports',/Download CSV/]]){location.hash=hash;events.hashchange();assert.match(el('content').innerHTML,pattern)}}finally{delete globalThis.document;delete globalThis.location;delete globalThis.window}
 });
 
 test('renewal records preserve previous expiry and active status',()=>{
@@ -81,4 +81,15 @@ test('old local storage upgrades to expiry fields and history without losing mem
  const migrated=readState({getItem:()=>JSON.stringify(s)});
  assert.equal(migrated.members.length,s.members.length);assert.ok(migrated.members.every(m=>m.expiresOn));
  assert.deepEqual(migrated.renewals,[]);
+});
+
+test('dashboard charts reconcile state and reflect member and booking edits',()=>{
+ const state=seed(),chart=dashboardCharts(state);
+ assert.equal(chart.members.reduce((sum,r)=>sum+r.value,0),state.members.length);
+ assert.equal(chart.bookings.reduce((sum,r)=>sum+r.value,0),state.bookings.length);
+ assert.equal(chart.capacity.reserved+chart.capacity.available,chart.capacity.total);
+ const next=saveMember(state,{label:'Demo Member Test Chart',plan:'Flex',status:'Active'});
+ assert.equal(dashboardCharts(next).members[0].value,chart.members[0].value+1);
+ const empty=dashboardCharts({...state,members:[],classes:[],bookings:[]});
+ assert.equal(empty.capacity.total,0);assert.ok(empty.members.every(r=>r.value===0));
 });
