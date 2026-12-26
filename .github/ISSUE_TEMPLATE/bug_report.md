@@ -1,15 +1,11 @@
 ---
 name: Bug report
-about: Report a reproducible defect in the demo
-labels: bug
+about: Report a reproducible issue in the demo
 ---
+**Expected and actual behavior**
 
-**Expected behavior**
+**Reproduction steps (sample data only)**
 
-**Actual behavior**
+**Browser/device**
 
-**Steps to reproduce with fictional demo records**
-
-**Browser and device**
-
-Please do not include real personal information, credentials, or secrets. For ideas and feature suggestions, use GitHub Discussions.
+For feature ideas or general feedback, please use Discussions.
