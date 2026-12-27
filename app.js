@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const storage={getItem:k=>window.localStorage.getItem(k),setItem:(k,v)=>window.localStorage.setItem(k,v)};
 let state=readState(storage),view='',filters={},onSubmit;
+window.workspaceSearchRecords=()=>[...state.members.map(r=>({label:r.label+' · '+r.id,route:'#members'})),...state.classes.map(r=>({label:r.type+' · '+r.date+' '+r.time,route:'#classes'}))];
 const member=id=>state.members.find(v=>v.id===id),cls=id=>state.classes.find(v=>v.id===id);
 const dateText=d=>new Date(d+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',weekday:'short'});
 const sorted=list=>[...list].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
@@ -16,6 +17,7 @@ const panelTitle=(title,sub,link='')=>'<div class="panel-title"><div><h2>'+title
 function chartRows(rows,total){
  return rows.map((r,i)=>'<div class="chart-row"><span>'+esc(r.label)+'</span><div class="chart-track" aria-hidden="true"><i class="tone-'+i+'" style="width:'+(total?r.value/total*100:0)+'%"></i></div><strong>'+r.value+'</strong></div>').join('');
 }
+function historyChart(records){return '<article class="panel apple-history"><h2>Class trends</h2><p>Seven-day sample schedule</p>'+Array.from({length:7},(_,i)=>{const d=new Date(today()+'T12:00:00');d.setDate(d.getDate()-6+i);const key=today(d);return '<div class="chart-row"><span>'+key+'</span><strong>'+records.filter(r=>r.date===key).length+'</strong></div>'}).join('')+'</article>';}
 function gymCharts(){
  const d=dashboardCharts(state), memberTotal=d.members.reduce((sum,r)=>sum+r.value,0), bookingTotal=d.bookings.reduce((sum,r)=>sum+r.value,0),capacity=d.capacity;
  const panel=(title,sub,body)=>'<article class="insight-card"><h2>'+title+'</h2><p>'+sub+'</p>'+body+'</article>';
@@ -26,11 +28,11 @@ function gymCharts(){
 }
 function overview(){
  const m=metrics(state);const todays=sorted(state.classes.filter(c=>c.date===today()));
- const due=membershipDue(state,30).length;
+ const due=membershipDue(state,30).length; const prev=new Date(today()+'T12:00:00');prev.setDate(prev.getDate()-1);const prior=today(prev);const previousClasses=state.classes.filter(c=>c.date===prior).length;
  const planCounts=PLANS.map(p=>'<div class="plan-card"><strong>'+state.members.filter(m=>m.plan===p&&m.status==='Active').length+'</strong><span>'+p+'</span></div>').join('');
  return '<section class="dashboard-hero"><div><p class="eyebrow">FLEXDESK / DAILY CLUB OPS</p><h1>Club overview</h1><p>Manage sessions, member availability and check-ins · '+esc(dateText(today()))+'</p><button class="button primary" data-action="newClass">+ Schedule class</button></div><img src="dashboard-art.svg" alt="" width="600" height="300"></section>'+
- '<section class="grid4" aria-label="Club metrics">'+stat('Active members',m.active,m.members+' total sample members')+stat('Classes today',m.classes,'Scheduled sessions')+stat('Seats reserved',m.reserved,m.seats+' total capacity')+stat('Checked in',m.checkedIn,'Today’s class attendances')+'</section>'+
- gymCharts()+operationsFlow()+
+ '<section class="grid4" aria-label="Club metrics">'+stat('Active members',m.active,m.members+' total sample members')+stat('Classes today',m.classes,'Scheduled sessions · '+previousClasses+' yesterday')+stat('Seats reserved',m.reserved,m.seats+' total capacity')+stat('Checked in',m.checkedIn,'Today’s class attendances')+'</section>'+
+ historyChart(state.classes)+gymCharts()+operationsFlow()+
  workflowGrid(due)+
  '<div class="split"><article class="panel">'+panelTitle('Today’s class schedule','Capacity and sample coach assignments','<a class="link" href="#classes">View all →</a>')+'<div class="body">'+(todays.length?todays.map(c=>'<div class="metric-label" style="font-size:13px;gap:10px"><strong>'+esc(c.time+' · '+c.type)+'</strong><span>'+esc(c.coach)+'</span></div>'+track(classCapacity(state,c.id),c.capacity)).join(''):'<div class="empty">No classes today.</div>')+'</div></article><div><article class="panel">'+panelTitle('Membership mix','Active members by sample plan','<a class="link" href="#members">Directory →</a>')+'<div class="body plan-cards" style="margin-top:0">'+planCounts+'</div></article><article class="dark-callout"><small>CLUB OPERATIONS / 01</small><h2>One workspace for your club.</h2><p>Reserve seats, record a check-in, and review membership availability using sample data. No payments or health tracking.</p><a href="#bookings">Manage bookings →</a></article></div></div>';
 }
