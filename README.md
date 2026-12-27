@@ -2,9 +2,9 @@
 
 ![Flexdesk logo](logo.svg)
 
-An open-source, responsive **gym administration demo with sample records** built with plain HTML, CSS and JavaScript. It runs locally or on GitHub Pages and needs no backend or app dependencies.
+An open-source, responsive **gym administration workspace with sample records** built with plain HTML, CSS and JavaScript. It runs locally or on GitHub Pages and needs no backend or app dependencies.
 
-> Educational demo only. Do not enter real names, contact details, health information, payments or member records. Flexdesk is not a real club booking or payment system, and offers no workout recommendations.
+> Sample records only. Do not enter real names, contact details, health information, payments or member records. Flexdesk is not a real club booking or payment system, and offers no workout recommendations.
 
 [Feature guide and walkthrough](GUIDE.md) · First visit opens the Quick guide; reopen from the workspace any time.
 
@@ -23,6 +23,10 @@ An open-source, responsive **gym administration demo with sample records** built
 | Reset | Restore the example dataset and remove local changes |
 
 The demo models 30-minute class slots, administrative labels, and booking history. It does not track actual workouts, payments, memberships dates or health data. A member cannot be deactivated while they have outstanding reservations, and a class cannot be moved to another slot while active booking records refer to it.
+
+## Public workspace access
+
+Open the home page and use the public sample account `Admin@flexdesk.com` with password `Admin#3696`. The shared account is an interface preview, not server authentication or authorization. Do not enter personal records. Sign out to return to the home page. The booking shortcut opens the existing locally validated scheduling workflow after sign-in. The map is an illustrative floor plan with links to related workspace views, not a real venue. The dashboard and workflow steps use the existing sample-state metrics.
 
 ## Start locally
 
@@ -56,7 +60,7 @@ flowchart LR
 
 The UI uses native browser dialogs, semantic tables, and relative paths; navigation uses URL fragments. `model.js` contains state transition functions and validation rules; `app.js` renders the views. The Node tests cover synthetic data, scheduling and renewal constraints, history and reports, persistence migration, and a minimal DOM entry smoke check.
 
-There are no external application assets, analytics or API calls. Changes are held in unencrypted browser localStorage; they are unavailable to other users/devices. If storage is disabled, data lasts only until a reload. No backend, login system, medical or fitness records, billing, synchronization, or production audit log is implemented. Renewal dates do not trigger background notifications; recurring classes are generated as individual records. These are explicit demo limitations, not hidden future features.
+There are no external application assets, analytics or API calls. Changes are held in unencrypted browser localStorage; they are unavailable to other users/devices. If storage is disabled, data lasts only until a reload. No backend authentication, medical or fitness records, billing, synchronization, or production audit log is implemented. Renewal dates do not trigger background notifications; recurring classes are generated as individual records. These are the current workspace limitations.
 
 ## Feedback and contributions
 

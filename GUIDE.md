@@ -33,3 +33,7 @@ Use sample records only. Nothing is connected to a real production data service.
 ## Dashboard analytics
 
 Dashboard charts summarize current sample membership statuses, booking outcomes across all records, and today’s reserved versus available class seats. Counts come from local state and update when records change. The Share ideas on GitHub link opens the repository Discussions page.
+
+## Home, scheduling and facility map
+
+Use the published sample account displayed on the home page to sign in. Select **Reserve a class** to navigate to the scheduling workflow after sign-in. Complete a local booking using sample labels only; no request is sent. The map links to related operations views using an illustrative facility plan. Select **Sign out** to return to the home page; records remain local to this browser.

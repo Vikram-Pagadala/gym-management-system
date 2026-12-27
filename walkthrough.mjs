@@ -27,7 +27,7 @@ export const STEPS=[
   },
   {
     "title": "Review attendance and reports",
-    "body": "Open Attendance to filter sample check-in records. In Reports choose a date range to inspect capacity and download CSV. Reset demo restores the original sample records.",
+    "body": "Open Attendance to filter sample check-in records. In Reports choose a date range to inspect capacity and download CSV. Reset data restores the original sample records.",
     "selector": "nav [href=\"#reports\"]"
   }
 ];
@@ -64,7 +64,8 @@ export function initWalkthrough(doc=document, store=globalThis.localStorage) {
   dialog.addEventListener("cancel",event=>{event.preventDefault();close();});
   dialog.addEventListener("close",()=>{markSeen();returnFocus.focus();});
   let seen=false;try{seen=store?.getItem(GUIDE_KEY)==="seen";}catch{/* still open for current visit */}
-  if(!seen)open();
+  if(!seen && byId('workspace-login')?.hidden !== false)open();
+  if(!seen && byId('workspace-login')?.hidden === false && typeof window!=='undefined')window.addEventListener('workspace-opened',open,{once:true});
   return {open,close};
 }
 if(typeof document!=="undefined"){
