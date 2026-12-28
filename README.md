@@ -73,3 +73,7 @@ MIT licensed. [LICENSE](LICENSE).
 ## Dashboard analytics
 
 Dashboard charts summarize current sample membership statuses, booking outcomes across all records, and today’s reserved versus available class seats. Counts come from local state and update when records change. The Share ideas on GitHub link opens the repository Discussions page.
+
+## Communication drafts / WhatsApp
+
+Choose **WhatsApp drafts** near the top of the local workspace. The page suggests a generic message purpose based on the current workflow. Select a template, review, then choose **Open WhatsApp** to open the unedited template in WhatsApp and select a recipient yourself. Edit and copy a draft locally; edited drafts never enter the WhatsApp URL. No recipient is preset. Messages are not sent automatically, no API or webhook is used, and no record is accessed by the draft feature. Never enter personal, medical, employee, student, financial, account, or other sensitive information. The chosen fixed template is handed to WhatsApp only on your explicit click.
