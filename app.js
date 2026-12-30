@@ -126,7 +126,7 @@ const titles={overview:'Overview',locations:'Club map',members:'Members',classes
 function render(){const h=location.hash.slice(1),next=Object.hasOwn(pages,h)?h:'overview';if(next!==view){filters={};view=next}
  document.querySelectorAll('nav a[data-view]').forEach(a=>{if(a.dataset.view===view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  document.title=titles[view]+' · Flexdesk'; $('content').innerHTML=pages[view]();}
-function write(next,msg){state=next;const saved=storeState(state,storage);render();$('notice').textContent=msg+(saved?'':' Storage is unavailable; these changes will disappear on reload.');$('notice').hidden=false;}
+function write(next,msg){state=next;const saved=storeState(state,storage);render();$('notice').textContent=msg+(saved?'':' Storage is unavailable; these changes will disappear on reload.');$('notice').hidden=false;globalThis.PortfolioMotion?.feedback($('notice'),saved?'success':'info');}
 const field=(label,name,html,help='')=>'<div class="field"><label for="'+name+'">'+label+'</label>'+html+(help?'<small>'+help+'</small>':'')+'</div>';
 const select=(name,values,value)=>'<select id="'+name+'" name="'+name+'" required>'+opts(values,value)+'</select>';
 const input=(name,type,value,extra='')=>'<input id="'+name+'" name="'+name+'" type="'+type+'" value="'+esc(value)+'" required '+extra+'>';
