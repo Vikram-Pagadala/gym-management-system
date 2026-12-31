@@ -107,7 +107,7 @@ export function capacityRows(state,start='',end=''){
 }
 export function capacityCSV(state,start='',end=''){
  const rows=capacityRows(state,start,end), header=['id','date','time','type','coach','capacity','reserved','checkedIn','cancelled'];
- function quote(v){return '"'+String(v??'').replaceAll('"','""')+'"'}
+ function quote(v){let t=String(v??'');if(/^[\s]*[=+@-]/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replaceAll('"','""')+'"'}
  return [header.join(','),...rows.map(row=>header.map(k=>quote(row[k])).join(','))].join('\r\n')+'\r\n';
 }
 

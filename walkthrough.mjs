@@ -67,7 +67,7 @@ export const STEPS = [
     "route": "#reports",
     "selector": "[data-action=\"exportReport\"]",
     "control": "Download CSV",
-    "body": "Click Download CSV to export the filtered class report."
+    "body": "Set From and To to filter inclusive dates; Click Download CSV for the class report or Print / Save as PDF. Clear range shows all dates."
   },
   {
     "title": "Explore the club map",
